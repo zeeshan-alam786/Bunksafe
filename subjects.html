@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4fa">
+  <title>BunkSafe — My subjects</title>
+  <script src="auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="Bunksafe.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="index.html" aria-label="BunkSafe home"><span class="brand-mark">b</span><span>BunkSafe<span class="brand-dot">.</span></span></a>
+      <div class="side-label">YOUR CAMPUS</div>
+      <a class="nav-link" href="index.html" title="Dashboard"><span class="nav-icon" aria-hidden="true">▦</span> Dashboard</a>
+      <a class="nav-link" href="today.html" title="Today's classes"><span class="nav-icon" aria-hidden="true">◷</span> Today's classes</a>
+      <a class="nav-link" href="forecast.html" title="Absence forecast"><span class="nav-icon" aria-hidden="true">◐</span> Absence forecast</a>
+      <a class="nav-link active" href="subjects.html" title="My subjects" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span> My subjects</a>
+      <div class="sidebar-bottom"><div class="tip-icon" aria-hidden="true">✦</div><p class="tip-title">Know where you stand.</p><p class="tip-copy">Log each lecture to keep your forecast up to date.</p></div>
+      <div class="sidebar-credit">STUDENT TOOL · LPU EDITION</div>
+    </aside>
+
+    <main id="top" class="main-content">
+      <header class="topbar"><div class="breadcrumb">BunkSafe <span>/</span> <strong>My subjects</strong></div><div class="topbar-right"><span class="today-chip"><span class="live-dot"></span> Semester tracker</span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme"><span aria-hidden="true">☾</span></button><button id="logout-button" class="theme-toggle signout-button" type="button" aria-label="Sign out" title="Sign out">Sign out</button><div class="avatar" aria-label="Student">S</div></div></header>
+
+      <section class="subject-section" id="subjects" aria-labelledby="subjects-heading">
+        <div class="section-heading"><div><p class="eyebrow">YOUR COURSE LOAD</p><h2 id="subjects-heading">Subject tracker <span id="subject-count" class="count-pill">0</span></h2><p class="section-copy">Track classes, Duty Leave credits, and your safe-bunk forecast.</p></div><div class="heading-actions"><button id="export-data" class="button button-quiet" type="button" title="Download all your data as a backup file">⤓ Export backup</button><button id="import-data" class="button button-quiet" type="button" title="Restore from a backup file">⤒ Import backup</button><input id="import-file" type="file" accept="application/json,.json" hidden><button id="add-subject" class="button button-primary" type="button"><span aria-hidden="true">＋</span> Add subject</button></div></div>
+        <div id="subject-list" class="subject-list" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state" hidden><div class="empty-art" aria-hidden="true">✳</div><h3>Your dashboard starts here</h3><p>Add a subject or load sample data to explore BunkSafe.</p><button class="button button-primary" id="empty-add" type="button">＋ Add your first subject</button><button class="button button-quiet" id="empty-demo" type="button">Load demo data</button></div>
+      </section>
+      <footer class="footer-note"><span aria-hidden="true">ⓘ</span> Targets are configurable examples. Confirm current attendance and Duty Leave rules with your institution.</footer>
+    </main>
+  </div>
+
+  <dialog id="subject-dialog" aria-labelledby="dialog-title">
+    <form id="subject-form">
+      <div class="dialog-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2 id="dialog-title">Add a subject</h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <div class="field full-field"><label class="field-label" for="subject-name">Subject name</label><input id="subject-name" name="name" maxlength="60" placeholder="e.g. Data Structures" required></div>
+        <div class="field"><label class="field-label" for="course-code">Course code</label><input id="course-code" name="code" maxlength="20" placeholder="e.g. CSE310"></div>
+        <div class="field"><label class="field-label" for="subject-attended">Classes attended</label><input id="subject-attended" name="attended" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label class="field-label" for="subject-total">Total classes delivered</label><input id="subject-total" name="total" type="number" min="0" step="1" value="0" required><span class="field-hint">Missed classes are calculated from total minus attended.</span></div>
+        <div class="field"><label class="field-label" for="subject-dl">Duty Leave credits</label><input id="subject-dl" name="dl" type="number" min="0" step="1" value="0" required><span class="field-hint">Projected % counts each DL as attended; raw % stays unchanged.</span></div>
+        <fieldset class="field full-field day-field"><legend class="field-label">Classes per weekday</legend><span class="field-hint">Enter how many times this subject meets each day. Use 0 for no class.</span><div class="week-schedule" id="week-schedule"></div></fieldset>
+      </div>
+      <p class="validation-message" id="form-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-dialog" class="button button-quiet">Cancel</button><button type="submit" class="button button-primary">Save subject</button></div>
+      <input id="subject-id" name="id" type="hidden">
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"><span id="toast-message"></span><button id="undo-button" type="button" hidden>Undo</button><button id="dismiss-toast" type="button" class="toast-close" aria-label="Dismiss">×</button></div>
+</body>
+</html>

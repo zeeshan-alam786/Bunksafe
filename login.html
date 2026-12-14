@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-public>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — BunkSafe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .login-card {
+      width: min(400px, 100%);
+      padding: 30px 28px 24px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--surface);
+      box-shadow: var(--shadow-hover);
+    }
+    .login-card .brand { margin: 0 0 24px; }
+    .login-card .brand-mark { background: var(--accent-tint); }
+    .login-card h1 { font-size: 26px; letter-spacing: -0.8px; }
+    .login-sub { margin: 6px 0 22px; color: var(--muted); font-size: 14px; }
+    .login-field { margin-bottom: 14px; }
+    .login-field label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .login-input-wrap { position: relative; }
+    .login-input-wrap input {
+      width: 100%; height: 42px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: var(--radius-control);
+      background: var(--surface-soft); color: var(--ink); font-size: 14px;
+      transition: border-color var(--ease-ui), box-shadow var(--ease-ui);
+    }
+    .login-input-wrap input:focus { border-color: #fdba74; box-shadow: 0 0 0 3px rgb(255 102 0 / 16%); outline: 0; }
+    .login-input-wrap input[type="password"], .login-input-wrap input.has-toggle { padding-right: 58px; }
+    .show-pass {
+      position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+      padding: 4px 6px; border: 0; background: transparent;
+      color: var(--accent-strong); cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .login-error { min-height: 18px; margin: 2px 0 10px; color: var(--red); font-size: 12px; }
+    .login-card .button-primary { width: 100%; min-height: 43px; font-size: 14px; }
+    .demo-box {
+      margin-top: 20px; padding: 13px 14px;
+      border: 1px dashed #ffdcc4; border-radius: 12px; background: var(--accent-tint);
+      font-size: 12px; color: var(--muted);
+    }
+    .demo-box strong { color: var(--ink); }
+    .demo-box code { padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 12px; }
+    .demo-row { margin: 3px 0; }
+    .demo-box .button { margin-top: 9px; min-height: 32px; padding: 6px 10px; }
+    .login-note { margin: 16px 0 0; color: var(--subtle); font-size: 10.5px; text-align: center; }
+  </style>
+  <script src="auth.js"></script>
+  <script>
+    // Already signed in (and not expired)? Go straight to the dashboard.
+    try {
+      var started = Number(sessionStorage.getItem('bunksafe-auth'));
+      if (started > 0 && Date.now() - started < 12 * 3600 * 1000) location.replace('index.html');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <main class="login-page">
+    <div class="login-card">
+      <a class="brand" href="login.html" aria-label="BunkSafe"><span class="brand-mark">b</span><span>BunkSafe<span class="brand-dot">.</span></span></a>
+      <h1>Welcome back</h1>
+      <p class="login-sub">Sign in to see your attendance.</p>
+
+      <form id="login-form" autocomplete="off" novalidate>
+        <div class="login-field">
+          <label for="username">Username</label>
+          <div class="login-input-wrap"><input id="username" type="text" autocapitalize="none" spellcheck="false" required></div>
+        </div>
+        <div class="login-field">
+          <label for="password">Password</label>
+          <div class="login-input-wrap"><input id="password" type="password" required><button type="button" class="show-pass" id="show-pass" aria-label="Show password">Show</button></div>
+        </div>
+        <p class="login-error" id="login-error" role="alert"></p>
+        <button type="submit" class="button button-primary">Sign in</button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Demo credentials</strong>
+        <div class="demo-row">Username: <code id="demo-user">bunk_raven_4827</code></div>
+        <div class="demo-row">Password: <code id="demo-pass">Kx9#mQ2vLp</code></div>
+        <button type="button" class="button button-soft" id="autofill">Fill them in for me</button>
+      </div>
+      <p class="login-note">Student tool · LPU Edition</p>
+    </div>
+  </main>
+
+  <script>
+    // The password is never stored in this file, only a salted SHA-256 hash of "salt:username:password".
+    // To change the login, see DEPLOY.md ("Changing the login") and paste the new hash below.
+    // NOTE: this is a front-end gate. Anyone who can open the site's files can still bypass it.
+    const SALT = 'bunksafe-v1';
+    const CREDENTIAL_HASH = '1ceb042638079fbe9a4d1f7ba31c629b55e881df7158172f40fd323357e0e5d8';
+    const MAX_TRIES = 5;
+    const LOCK_SECONDS = 30;
+
+    function sha256Hex(text) {
+      const bytes = new TextEncoder().encode(text);
+      const K = [], H = [];
+      for (let n = 2, count = 0; count < 64; n++) {
+        let prime = true;
+        for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+        if (!prime) continue;
+        if (count < 8) H[count] = Math.floor((Math.sqrt(n) % 1) * 4294967296);
+        K[count] = Math.floor((Math.cbrt(n) % 1) * 4294967296);
+        count++;
+      }
+      const len = bytes.length;
+      const total = ((len + 9 + 63) >> 6) << 6;
+      const buffer = new Uint8Array(total);
+      buffer.set(bytes);
+      buffer[len] = 0x80;
+      const view = new DataView(buffer.buffer);
+      view.setUint32(total - 8, Math.floor(len * 8 / 4294967296));
+      view.setUint32(total - 4, (len * 8) >>> 0);
+      const h = H.slice();
+      const w = new Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let offset = 0; offset < total; offset += 64) {
+        for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, hh] = h;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+          const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        [a, b, c, d, e, f, g, hh].forEach((value, i) => { h[i] = (h[i] + value) | 0; });
+      }
+      return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    const form = document.getElementById('login-form');
+    const userInput = document.getElementById('username');
+    const passInput = document.getElementById('password');
+    const errorEl = document.getElementById('login-error');
+    const showBtn = document.getElementById('show-pass');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    let lockTimer = null;
+
+    function readLock() {
+      try { return JSON.parse(localStorage.getItem('bunksafe-lock') || '{}'); } catch (e) { return {}; }
+    }
+    function writeLock(value) {
+      try { localStorage.setItem('bunksafe-lock', JSON.stringify(value)); } catch (e) {}
+    }
+    function secondsLocked() {
+      return Math.max(0, Math.ceil(((readLock().until || 0) - Date.now()) / 1000));
+    }
+    function showLock() {
+      clearInterval(lockTimer);
+      const tick = () => {
+        const left = secondsLocked();
+        if (left <= 0) { clearInterval(lockTimer); submitBtn.disabled = false; errorEl.textContent = ''; return; }
+        submitBtn.disabled = true;
+        errorEl.textContent = 'Too many attempts. Try again in ' + left + 's.';
+      };
+      tick();
+      if (secondsLocked() > 0) lockTimer = setInterval(tick, 500);
+    }
+    showLock();
+
+    showBtn.addEventListener('click', () => {
+      const hidden = passInput.type === 'password';
+      passInput.type = hidden ? 'text' : 'password';
+      showBtn.textContent = hidden ? 'Hide' : 'Show';
+      showBtn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+    });
+
+    // The demo box below the form is optional: delete it from the HTML and this button simply disappears.
+    const autofillBtn = document.getElementById('autofill');
+    if (autofillBtn) autofillBtn.addEventListener('click', () => {
+      userInput.value = document.getElementById('demo-user').textContent;
+      passInput.value = document.getElementById('demo-pass').textContent;
+      errorEl.textContent = '';
+      passInput.focus();
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (secondsLocked() > 0) { showLock(); return; }
+      const user = userInput.value.trim();
+      const pass = passInput.value;
+      if (!user || !pass) { errorEl.textContent = 'Enter your username and password.'; return; }
+      if (sha256Hex(SALT + ':' + user + ':' + pass) === CREDENTIAL_HASH) {
+        writeLock({});
+        try { sessionStorage.setItem('bunksafe-auth', String(Date.now())); } catch (e) {}
+        location.replace('index.html');
+        return;
+      }
+      const fails = (readLock().fails || 0) + 1;
+      passInput.value = '';
+      if (fails >= MAX_TRIES) {
+        writeLock({ fails: 0, until: Date.now() + LOCK_SECONDS * 1000 });
+        showLock();
+      } else {
+        writeLock({ fails });
+        errorEl.textContent = 'Incorrect username or password. ' + (MAX_TRIES - fails) + ' tries left.';
+        passInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
